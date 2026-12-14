@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Lead Hunter</title>
+<style>
+  :root {
+    --text: #f5f7fa;
+    --muted: rgba(235, 240, 248, 0.62);
+    --muted-2: rgba(235, 240, 248, 0.42);
+    --glass: rgba(28, 32, 42, 0.54);
+    --glass-strong: rgba(22, 25, 34, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --glass-border-soft: rgba(255, 255, 255, 0.09);
+    --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+    --accent: #3d8bff;
+    --hot: #ff6b4a;
+    --warm: #ffb340;
+    --cold: #8e98ab;
+    --ok: #34d17b;
+    --radius-xl: 30px;
+    --radius-lg: 24px;
+    --radius-md: 18px;
+    --radius-sm: 13px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background: #080a0f;
+    font-size: 15px;
+    line-height: 1.42;
+    letter-spacing: -0.01em;
+    overflow-x: hidden;
+  }
+
+  /* Фон, имитирующий ночной город с боке — чтобы стекло читалось */
+  .wallpaper {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background:
+      radial-gradient(circle at 78% 18%, rgba(255, 190, 90, 0.34), transparent 26%),
+      radial-gradient(circle at 18% 22%, rgba(70, 140, 255, 0.28), transparent 30%),
+      radial-gradient(circle at 82% 62%, rgba(255, 90, 140, 0.22), transparent 26%),
+      radial-gradient(circle at 30% 80%, rgba(80, 210, 255, 0.18), transparent 32%),
+      radial-gradient(circle at 55% 45%, rgba(120, 100, 255, 0.16), transparent 40%),
+      linear-gradient(160deg, #0b0e15 0%, #131824 45%, #0a0c11 100%);
+  }
+  .wallpaper::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(rgba(255,255,255,0.16) 1px, transparent 1px),
+      radial-gradient(rgba(255,255,255,0.09) 1px, transparent 1px);
+    background-size: 90px 90px, 55px 55px;
+    background-position: 10px 20px, 35px 45px;
+    opacity: 0.35;
+    filter: blur(0.4px);
+  }
+
+  /* Общие стеклянные классы */
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-inner), 0 18px 40px rgba(0, 0, 0, 0.34);
+  }
+  .glass-soft {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid var(--glass-border-soft);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  /* Верхняя панель */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    padding: 14px 20px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: linear-gradient(to bottom, rgba(8,10,15,0.72), rgba(8,10,15,0.18) 75%, transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: linear-gradient(145deg, #4d9bff, #1e5eff);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 8px 18px rgba(35, 110, 255, 0.38), inset 0 1px 0 rgba(255,255,255,0.4);
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+  .brand p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .top-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* Кнопки */
+  button, .btn {
+    font-family: inherit;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.11);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
+    padding: 9px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 550;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: transform .12s ease, background .15s ease, border-color .15s ease;
+    white-space: nowrap;
+  }
+  button:hover, .btn:hover {
+    background: rgba(255, 255, 255, 0.17);
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+  button:active, .btn:active { transform: scale(0.97); }
+  button svg, .btn svg { width: 15px; height: 15px; flex: none; }
+
+  .btn-primary {
+    background: linear-gradient(180deg, #5aa4ff, #2f79ff);
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #fff;
+    box-shadow: 0 8px 22px rgba(45, 118, 255, 0.4), inset 0 1px 0 rgba(255,255,255,0.35);
+  }
+  .btn-primary:hover {
+    background: linear-gradient(180deg, #6db0ff, #3d86ff);
+  }
+  .btn-danger {
+    color: #ff8b76;
+  }
+
+  /* Контейнер */
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 4px 20px 130px;
+  }
+
+  /* Виджеты сверху как на iOS */
+  .widgets-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 720px) {
+    .widgets-row { grid-template-columns: 1fr; }
+  }
+
+  .widget {
+    border-radius: var(--radius-xl);
+    padding: 20px 22px;
+    min-height: 168px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* Тёмный виджет (как погода) */
+  .widget-dark {
+    background: linear-gradient(155deg, rgba(32, 42, 68, 0.82), rgba(18, 22, 34, 0.72));
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: var(--glass-inner), 0 20px 45px rgba(0, 0, 0, 0.4);
+  }
+  .widget-dark .w-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.88);
+  }
+  .widget-dark .w-head small {
+    font-size: 12px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.55);
+  }
+  .widget-dark .w-big {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-top: 6px;
+  }
+  .widget-dark .w-number {
+    font-size: 46px;
+    font-weight: 650;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .widget-dark .w-sub {
+    font-size: 14px;
+    color: rgba(255,255,255,0.72);
+  }
+  .w-metrics {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.74);
+    margin-top: 8px;
+  }
+  .w-metrics span strong { color: #fff; font-weight: 650; }
+
+  /* Светлый виджет (как календарь на фото) */
+  .widget-light {
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 20px 45px rgba(0, 0, 0, 0.3);
+    color: #12161f;
+  }
+  .widget-light .w-head {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #ff3b30;
+  }
+  .widget-light .w-big {
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    margin-top: 2px;
+  }
+  .widget-light .w-desc {
+    font-size: 14px;
+    color: rgba(18, 22, 31, 0.58);
+    line-height: 1.35;
+    margin-top: 6px;
+  }
+  .widget-light .w-mini {
+    display: flex;
+    gap: 12px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: rgba(18, 22, 31, 0.65);
+  }
+  .widget-light .w-mini b { color: #12161f; }
+
+  /* Панель фильтров */
+  .filters-panel {
+    border-radius: var(--radius-lg);
+    padding: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+    align-items: center;
+  }
+  .search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 220px;
+  }
+  .search-wrap svg {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .search-wrap input {
+    width: 100%;
+    padding: 10px 14px 10px 38px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .15s, background .15s;
+  }
+  .search-wrap input:focus {
+    border-color: rgba(80, 155, 255, 0.65);
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .search-wrap input::placeholder { color: var(--muted-2); }
+
+  .select-wrap {
+    position: relative;
+  }
+  .select-wrap select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 10px 34px 10px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+  }
+  .select-wrap select option {
+    background: #1b202b;
+    color: #f0f3f8;
+  }
+  .select-wrap::after {
+    content: "";
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+  }
+
+  /* Зона перетаскивания */
+  .drop-banner {
+    border-radius: var(--radius-md);
+    border: 1px dashed rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.035);
+    padding: 14px 18px;
+    color: var(--muted);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    transition: all .15s;
+  }
+  .drop-banner.drag {
+    border-color: var(--accent);
+    background: rgba(61, 139, 255, 0.12);
+    color: #fff;
+  }
+
+  /* Сетка лидов */
+  .lead-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+    gap: 14px;
+  }
+  .lead-card {
+    border-radius: var(--radius-lg);
+    padding: 16px 16px 14px;
+    cursor: pointer;
+    position: relative;
+    transition: transform .14s ease, border-color .15s ease, background .15s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .lead-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 255, 255, 0.28);
+    background: rgba(38, 44, 58, 0.62);
+  }
+  .lead-card:active { transform: scale(0.99); }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+  }
+  .score-pill {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    flex: none;
+    font-variant-numeric: tabular-nums;
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .score-high { background: rgba(255, 107, 74, 0.22); color: #ff8d73; }
+  .score-mid  { background: rgba(255, 179, 64, 0.2); color: #ffc56b; }
+  .score-low  { background: rgba(142, 152, 171, 0.2); color: #b4bdcf; }
+
+  .card-meta {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .card-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    color: rgba(235,240,248,0.82);
+  }
+  .card-row svg {
+    width: 14px;
+    height: 14px;
+    color: var(--muted);
+    flex: none;
+  }
+  .card-row.no-site { color: #ff927a; }
+  .card-row.no-site svg { color: #ff7c5e; }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: rgba(255,255,255,0.08);
+    color: var(--muted);
+  }
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .status-pill.hot { background: rgba(255, 107, 74, 0.18); color: #ff8c72; }
+  .status-pill.warm { background: rgba(255, 179, 64, 0.18); color: #ffc46b; }
+  .status-pill.cold { background: rgba(142, 152, 171, 0.18); color: #b9c2d4; }
+  .status-pill.contacted { background: rgba(61, 139, 255, 0.2); color: #7cb3ff; }
+  .status-pill.client { background: rgba(52, 209, 123, 0.2); color: #69e39f; }
+  .status-pill.rejected { background: rgba(255, 80, 90, 0.18); color: #ff8d95; }
+
+  .rating-inline {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .rating-inline svg { width: 13px; height: 13px; color: #ffc857; }
+
+  /* Пустое состояние */
+  .empty-state {
+    text-align: center;
+    padding: 64px 20px;
+    border-radius: var(--radius-xl);
+    color: var(--muted);
+  }
+  .empty-state h2 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 650;
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+  .empty-state p { margin: 0; font-size: 14px; }
+
+  /* Нижний плавающий док (как на iOS) */
+  .dock-wrap {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 18px;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 45;
+    padding: 0 16px;
+  }
+  .dock {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 34px;
+    background: rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(34px) saturate(190%);
+    -webkit-backdrop-filter: blur(34px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 22px 50px rgba(0, 0, 0, 0.45);
+  }
+  .dock-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    padding: 0;
+    justify-content: center;
+    border: none;
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22);
+    position: relative;
+  }
+  .dock-btn svg { width: 21px; height: 21px; }
+  .dock-btn.dock-primary {
+    background: linear-gradient(180deg, #56a3ff, #2772ff);
+    box-shadow: 0 8px 20px rgba(45,118,255,0.45), inset 0 1px 0 rgba(255,255,255,0.4);
+  }
+  .dock-btn.dock-danger { color: #ff8e7a; }
+  .dock-label {
+    position: absolute;
+    bottom: -22px;
+    font-size: 10.5px;
+    color: rgba(255,255,255,0.65);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity .15s;
+    pointer-events: none;
+  }
+  .dock-btn:hover .dock-label { opacity: 1; }
+
+  /* Модальное окно — iOS sheet */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(4, 6, 10, 0.58);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    width: 100%;
+    max-width: 680px;
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 30px;
+    padding: 24px;
+    background: rgba(24, 28, 38, 0.84);
+    backdrop-filter: blur(36px) saturate(180%);
+    -webkit-backdrop-filter: blur(36px) saturate(180%);
+    border: 1px solid rgba(255,255,255,0.18);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 30px 80px rgba(0,0,0,0.6);
+  }
+  .modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .modal-header h2 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 680;
+    letter-spacing: -0.02em;
+  }
+  .modal-close {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 50%;
+    justify-content: center;
+    background: rgba(255,255,255,0.12);
+  }
+
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 560px) {
+    .grid2 { grid-template-columns: 1fr; }
+  }
+
+  .field { margin-bottom: 12px; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 550;
+    color: var(--muted);
+    margin-bottom: 5px;
+    padding-left: 4px;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    background: rgba(255,255,255,0.08);
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color .15s, background .15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: rgba(80, 155, 255, 0.65);
+    background: rgba(255,255,255,0.12);
+  }
+  .field select option { background: #1b202b; color: #fff; }
+  .field textarea {
+    min-height: 128px;
+    resize: vertical;
+    line-height: 1.45;
+  }
+
+  .section-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 18px 0 10px 4px;
+  }
+
+  .modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 18px;
+  }
+
+  /* Скроллбары */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.18);
+    border-radius: 999px;
+  }
+
+  @media (max-width: 640px) {
+    .container { padding: 0 14px 120px; }
+    .topbar { padding: 12px 14px 8px; }
+    .brand p { display: none; }
+    .top-actions .btn-text { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wallpaper" aria-hidden="true"></div>
+
+<!-- SVG-спрайт (без эмодзи) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-radar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><path d="M12 12l6-6"/>
+  </symbol>
+  <symbol id="i-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/>
+  </symbol>
+  <symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 19h16"/>
+  </symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+    <path d="M12 5v14M5 12h14"/>
+  </symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/>
+  </symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+  </symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6.6 3.5h3l1.5 4-2.1 1.4a13 13 0 006.1 6.1l1.4-2.1 4 1.5v3c0 1.1-.9 2-2 2A16.5 16.5 0 014.5 5.5c0-1.1.9-2 2.1-2z"/>
+  </symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 010 18a14 14 0 010-18z"/>
+  </symbol>
+  <symbol id="i-star" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4 6.2 20.5l1.1-6.5L2.6 9.4l6.5-.9L12 2.6z"/>
+  </symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/>
+  </symbol>
+  <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><path d="M7 3v6h9V3"/><path d="M7 21v-7h10v7"/>
+  </symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+    <path d="M6 6l12 12M18 6L6 18"/>
+  </symbol>
+  <symbol id="i-location" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 21s7-5.7 7-11a7 7 0 10-14 0c0 5.3 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>
+  </symbol>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon">
+      <svg width="20" height="20" color="#fff"><use href="#i-radar"/></svg>
+    </div>
+    <div>
+      <h1>Lead Hunter</h1>
+      <p>Персональный дашборд лидов</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btn-top-import">
+      <svg><use href="#i-import"/></svg>
+      <span class="btn-text">Импорт CSV</span>
+    </button>
+    <button id="btn-top-add" class="btn-primary">
+      <svg><use href="#i-plus"/></svg>
+      <span class="btn-text">Добавить</span>
+    </button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Виджеты как на экране iOS -->
+  <div class="widgets-row">
+    <div class="widget widget-dark">
+      <div class="w-head">
+        <span>База лидов</span>
+        <small id="widget-date-small"></small>
+      </div>
+      <div>
+        <div class="w-big">
+          <span class="w-number" id="stat-total">0</span>
+          <span class="w-sub">всего контактов</span>
+        </div>
+        <div class="w-metrics">
+          <span>Горячие: <strong id="stat-hot">0</strong></span>
+          <span>Тёплые: <strong id="stat-warm">0</strong></span>
+          <span>Холодные: <strong id="stat-cold">0</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="widget widget-light">
+      <div class="w-head" id="widget-weekday">ПОНЕДЕЛЬНИК</div>
+      <div class="w-big" id="widget-day">14</div>
+      <div class="w-desc" id="widget-summary">Сегодня событий нет</div>
+      <div class="w-mini">
+        <span>Средний скоринг: <b id="stat-avg">0</b></span>
+        <span>Клиентов: <b id="stat-client">0</b></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Фильтры -->
+  <div class="filters-panel glass">
+    <div class="search-wrap">
+      <svg><use href="#i-search"/></svg>
+      <input type="text" id="filter-search" placeholder="Поиск по названию, адресу, телефону..." />
+    </div>
+    <div class="select-wrap">
+      <select id="filter-status">
+        <option value="">Все статусы</option>
+        <option value="hot">Горячие</option>
+        <option value="warm">Тёплые</option>
+        <option value="cold">Холодные</option>
+        <option value="contacted">Написал</option>
+        <option value="client">Клиент</option>
+        <option value="rejected">Отказ</option>
+      </select>
+    </div>
+    <div class="select-wrap">
+      <select id="filter-city">
+        <option value="">Все города</option>
+      </select>
+    </div>
+    <div class="select-wrap">
+      <select id="filter-sort">
+        <option value="score-desc">Скоринг: по убыванию</option>
+        <option value="score-asc">Скоринг: по возрастанию</option>
+        <option value="name">Название: А-Я</option>
+        <option value="rating-desc">Рейтинг: по убыванию</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="drop-banner" id="drop-zone">
+    <span>Перетащите CSV-файл из Apify, 2ГИС или Яндекс.Карт в окно — колонки определятся автоматически.</span>
+    <button id="btn-drop-import">Выбрать файл</button>
+  </div>
+
+  <div class="lead-grid" id="lead-grid"></div>
+
+  <div class="empty-state glass" id="empty-state">
+    <h2>Лидов пока нет</h2>
+    <p>Импортируйте CSV-файл или добавьте первый контакт вручную.</p>
+  </div>
+</div>
+
+<!-- Нижний док в стиле iOS -->
+<div class="dock-wrap">
+  <div class="dock">
+    <button class="dock-btn" id="btn-dock-import" aria-label="Импорт CSV">
+      <svg><use href="#i-import"/></svg>
+      <span class="dock-label">Импорт</span>
+    </button>
+    <button class="dock-btn dock-primary" id="btn-dock-add" aria-label="Добавить лид">
+      <svg><use href="#i-plus"/></svg>
+      <span class="dock-label">Добавить</span>
+    </button>
+    <button class="dock-btn" id="btn-dock-export" aria-label="Экспорт CSV">
+      <svg><use href="#i-export"/></svg>
+      <span class="dock-label">Экспорт</span>
+    </button>
+    <button class="dock-btn dock-danger" id="btn-dock-clear" aria-label="Очистить базу">
+      <svg><use href="#i-trash"/></svg>
+      <span class="dock-label">Очистить</span>
+    </button>
+  </div>
+</div>
+
+<!-- Модальное окно -->
+<div class="modal-backdrop" id="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">Лид</h2>
+      <button class="modal-close" id="m-close" aria-label="Закрыть">
+        <svg><use href="#i-close"/></svg>
+      </button>
+    </div>
+
+    <div class="grid2">
+      <div class="field"><label>Название</label><input id="m-name" /></div>
+      <div class="field"><label>Категория</label><input id="m-category" /></div>
+      <div class="field"><label>Город</label><input id="m-city" /></div>
+      <div class="field"><label>Телефон</label><input id="m-phone" /></div>
+      <div class="field"><label>Сайт</label><input id="m-website" /></div>
+      <div class="field"><label>Рейтинг</label><input id="m-rating" type="number" step="0.1" /></div>
+      <div class="field"><label>Количество отзывов</label><input id="m-reviews" type="number" /></div>
+      <div class="field"><label>Статус</label>
+        <select id="m-status">
+          <option value="hot">Горячий</option>
+          <option value="warm">Тёплый</option>
+          <option value="cold">Холодный</option>
+          <option value="contacted">Написал</option>
+          <option value="client">Клиент</option>
+          <option value="rejected">Отказ</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field"><label>Адрес</label><input id="m-address" /></div>
+    <div class="field"><label>Заметки</label><textarea id="m-notes" style="min-height:80px"></textarea></div>
+
+    <div class="section-title">Персонализированное сообщение</div>
+    <div class="field">
+      <label>Шаблон</label>
+      <select id="m-template">
+        <option value="short">Короткое: нет сайта</option>
+        <option value="audit">Аудит: проверка профиля</option>
+        <option value="yclients">Yclients / Taplink: устаревшая визитка</option>
+        <option value="custom">Своё сообщение</option>
+      </select>
+    </div>
+    <div class="field">
+      <textarea id="m-message"></textarea>
+    </div>
+
+    <div class="modal-actions">
+      <button id="m-copy">
+        <svg><use href="#i-copy"/></svg>
+        Копировать сообщение
+      </button>
+      <button id="m-save" class="btn-primary">
+        <svg><use href="#i-save"/></svg>
+        Сохранить
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   Lead Hunter — логика приложения
+   ============================================================ */
+
+const STORAGE_KEY = 'lead-hunter-v2';
+
+let state = {
+  leads: [],
+  filters: { search: '', status: '', city: '', sort: 'score-desc' },
+  editingId: null
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state.leads = parsed.leads || [];
+    }
+  } catch (e) { console.warn(e); }
+}
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ leads: state.leads }));
+  } catch (e) { console.warn(e); }
+}
+
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+function normalizeSite(url) {
+  return String(url || '').trim().toLowerCase();
+}
+function isLegacySite(url) {
+  const u = normalizeSite(url);
+  if (!u) return false;
+  return /yclients\.com|taplink\.cc|taplink\.ru|dikidi\.(ru|net)|vk\.com\/|instagram\.com\/|wa\.me|t\.me\//i.test(u);
+}
+function isGoodSite(url) {
+  const u = normalizeSite(url);
+  if (!u) return false;
+  if (isLegacySite(u)) return false;
+  return /^https?:\/\//.test(u) || /\.(ru|by|com|net|рф|org)(\/|$)/i.test(u);
+}
+
+function computeScore(lead) {
+  let score = 0;
+  const site = normalizeSite(lead.website);
+
+  if (!site) score += 25;
+  else if (isLegacySite(site)) score += 20;
+  else if (!isGoodSite(site)) score += 10;
+  else score -= 25;
+
+  if (lead.phone && String(lead.phone).trim()) score += 10;
+
+  const r = parseFloat(lead.rating);
+  if (!isNaN(r)) {
+    if (r >= 4.7) score += 18;
+    else if (r >= 4.5) score += 15;
+    else if (r >= 4.0) score += 8;
+    else if (r < 3.5) score -= 5;
+  }
+
+  const rev = parseInt(lead.reviews, 10);
+  if (!isNaN(rev)) {
+    if (rev >= 200) score += 12;
+    else if (rev >= 100) score += 8;
+    else if (rev >= 30) score += 4;
+    else if (rev === 0) score -= 5;
+  }
+
+  if (lead.address && String(lead.address).trim()) score += 5;
+  return Math.max(0, Math.min(100, Math.round(score)));
+}
+
+function classify(lead) {
+  const site = normalizeSite(lead.website);
+  if (isGoodSite(site)) return 'cold';
+  if (!site) return 'hot';
+  if (isLegacySite(site)) return 'hot';
+  return 'warm';
+}
+
+/* ---------- CSV ---------- */
+function parseCSV(text) {
+  const rows = [];
+  let row = [], cell = '', inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') inQuotes = false;
+      else cell += c;
+    } else {
+      if (c === '"') inQuotes = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+      else if (c === '\r') { /* skip */ }
+      else cell += c;
+    }
+  }
+  if (cell.length || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim()));
+}
+
+function autodetectColumns(headers) {
+  const map = {};
+  const lower = headers.map(h => h.toLowerCase().trim());
+  const find = (patterns) => {
+    for (const p of patterns) {
+      const idx = lower.findIndex(h => h.includes(p));
+      if (idx >= 0) return headers[idx];
+    }
+    return null;
+  };
+  map.name     = find(['назван', 'name', 'title', 'организац', 'компан']);
+  map.category = find(['категор', 'category', 'рубрик', 'сфера', 'ниша']);
+  map.city     = find(['город', 'city', 'населён', 'населен']);
+  map.address  = find(['адрес', 'address']);
+  map.phone    = find(['телефон', 'phone', 'тел.', 'контакт']);
+  map.website  = find(['сайт', 'website', 'site', 'url', 'ссылка']);
+  map.rating   = find(['рейтинг', 'rating', 'оценка', 'звёзд']);
+  map.reviews  = find(['отзыв', 'review', 'кол-во оценок', 'число отзывов']);
+  return map;
+}
+
+function importCSV(text) {
+  const rows = parseCSV(text);
+  if (rows.length < 2) { alert('В файле нет данных'); return; }
+
+  const headers = rows[0].map(h => h.trim());
+  const map = autodetectColumns(headers);
+
+  if (!map.name) {
+    alert('Не удалось определить колонку с названием компании.');
+    return;
+  }
+
+  let imported = 0, skipped = 0;
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    const rowObj = {};
+    headers.forEach((h, idx) => rowObj[h] = (r[idx] || '').trim());
+
+    const name = rowObj[map.name];
+    if (!name) { skipped++; continue; }
+
+    const lead = {
+      id: uid(),
+      name,
+      category: map.category ? rowObj[map.category] : '',
+      city: map.city ? rowObj[map.city] : '',
+      address: map.address ? rowObj[map.address] : '',
+      phone: map.phone ? rowObj[map.phone] : '',
+      website: map.website ? rowObj[map.website] : '',
+      rating: map.rating ? rowObj[map.rating] : '',
+      reviews: map.reviews ? rowObj[map.reviews] : '',
+      notes: '',
+      status: '',
+      message: ''
+    };
+    lead.status = classify(lead);
+    lead.score = computeScore(lead);
+
+    const dup = state.leads.some(l =>
+      l.name.toLowerCase() === lead.name.toLowerCase() &&
+      (l.phone || '') === (lead.phone || '')
+    );
+    if (dup) { skipped++; continue; }
+
+    state.leads.push(lead);
+    imported++;
+  }
+
+  saveState();
+  render();
+  alert('Импортировано: ' + imported + '\nПропущено: ' + skipped);
+}
+
+/* ---------- Шаблоны ---------- */
+const TEMPLATES = {
+  short: (lead) => {
+    return 'Здравствуйте! Увидел ваш профиль «' + lead.name + '»' +
+      (lead.city ? ' в ' + lead.city : '') +
+      '. Заметил, что у вас нет сайта — только карточка. Обычно это значит, что клиенты не находят вас в поиске. Могу показать, как это исправить за пару дней. Интересно?';
+  },
+  audit: (lead) => {
+    const r = lead.rating ? 'рейтинг ' + lead.rating + ' звезд' : 'хорошие отзывы';
+    return 'Здравствуйте! Изучал ' + (lead.category ? lead.category.toLowerCase() : 'вашу сферу') +
+      (lead.city ? ' в ' + lead.city : '') +
+      ' и наткнулся на «' + lead.name + '» — ' + r +
+      '. Заметил, что у вас нет полноценного сайта. Хочу предложить короткий бесплатный аудит: покажу 3 точки, где вы теряете клиентов. Прислать?';
+  },
+  yclients: (lead) => {
+    return 'Здравствуйте! Увидел, что «' + lead.name + '» использует Yclients или Taplink как основную визитку. Это удобно для записи, но такая страница плохо находится в Google и Яндексе и почти не вызывает доверия у новых клиентов. Могу собрать вам лёгкий сайт-визитку, который будет работать вместе с вашей записью. Показать примеры?';
+  },
+  custom: (lead) => lead.message || ''
+};
+
+function generateMessage(lead, templateKey) {
+  const fn = TEMPLATES[templateKey] || TEMPLATES.short;
+  return fn(lead);
+}
+
+/* ---------- Рендер ---------- */
+function applyFilters() {
+  const { search, status, city, sort } = state.filters;
+  let list = [...state.leads];
+
+  if (search) {
+    const q = search.toLowerCase();
+    list = list.filter(l =>
+      (l.name || '').toLowerCase().includes(q) ||
+      (l.address || '').toLowerCase().includes(q) ||
+      (l.phone || '').toLowerCase().includes(q) ||
+      (l.category || '').toLowerCase().includes(q)
+    );
+  }
+  if (status) list = list.filter(l => l.status === status);
+  if (city) list = list.filter(l => (l.city || '') === city);
+
+  if (sort === 'score-desc') list.sort((a, b) => b.score - a.score);
+  if (sort === 'score-asc')  list.sort((a, b) => a.score - b.score);
+  if (sort === 'name')       list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ru'));
+  if (sort === 'rating-desc') list.sort((a, b) => (parseFloat(b.rating) || 0) - (parseFloat(a.rating) || 0));
+
+  return list;
+}
+
+function updateWidgets() {
+  const now = new Date();
+  const weekdays = ['ВОСКРЕСЕНЬЕ','ПОНЕДЕЛЬНИК','ВТОРНИК','СРЕДА','ЧЕТВЕРГ','ПЯТНИЦА','СУББОТА'];
+  document.getElementById('widget-weekday').textContent = weekdays[now.getDay()];
+  document.getElementById('widget-day').textContent = now.getDate();
+  document.getElementById('widget-date-small').textContent =
+    now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+
+  const hot = state.leads.filter(l => l.status === 'hot').length;
+  const warm = state.leads.filter(l => l.status === 'warm').length;
+  const cold = state.leads.filter(l => l.status === 'cold').length;
+  const client = state.leads.filter(l => l.status === 'client').length;
+
+  document.getElementById('stat-total').textContent = state.leads.length;
+  document.getElementById('stat-hot').textContent = hot;
+  document.getElementById('stat-warm').textContent = warm;
+  document.getElementById('stat-cold').textContent = cold;
+  document.getElementById('stat-client').textContent = client;
+
+  const avg = state.leads.length
+    ? Math.round(state.leads.reduce((s, l) => s + (l.score || 0), 0) / state.leads.length)
+    : 0;
+  document.getElementById('stat-avg').textContent = avg;
+
+  const summaryEl = document.getElementById('widget-summary');
+  if (!state.leads.length) {
+    summaryEl.textContent = 'Сегодня событий нет';
+  } else if (hot > 0) {
+    summaryEl.textContent = 'В базе ' + hot + ' горячих лидов — можно писать';
+  } else {
+    summaryEl.textContent = 'Новых горячих лидов нет';
+  }
+}
+
+function render() {
+  updateWidgets();
+
+  const citySelect = document.getElementById('filter-city');
+  const cities = [...new Set(state.leads.map(l => l.city).filter(Boolean))].sort();
+  citySelect.innerHTML = '<option value="">Все города</option>' +
+    cities.map(c => '<option value="' + escapeHtml(c) + '"' +
+      (state.filters.city === c ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('');
+
+  const list = applyFilters();
+  const grid = document.getElementById('lead-grid');
+  const empty = document.getElementById('empty-state');
+
+  if (!list.length) {
+    grid.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const statusLabels = {
+    hot: 'Горячий',
+    warm: 'Тёплый',
+    cold: 'Холодный',
+    contacted: 'Написал',
+    client: 'Клиент',
+    rejected: 'Отказ'
+  };
+
+  grid.innerHTML = list.map(l => {
+    const scoreClass = l.score >= 60 ? 'score-high' : l.score >= 35 ? 'score-mid' : 'score-low';
+    const site = normalizeSite(l.website);
+    const noSite = !site || isLegacySite(site);
+
+    return '<div class="lead-card glass" data-id="' + l.id + '">' +
+      '<div class="card-top">' +
+        '<h4 class="card-title">' + escapeHtml(l.name) + '</h4>' +
+        '<span class="score-pill ' + scoreClass + '">' + l.score + '</span>' +
+      '</div>' +
+      '<div class="card-meta">' + escapeHtml(l.category || 'Без категории') +
+        (l.city ? ' · ' + escapeHtml(l.city) : '') + '</div>' +
+      (l.phone
+        ? '<div class="card-row"><svg><use href="#i-phone"/></svg>' + escapeHtml(l.phone) + '</div>'
+        : '') +
+      (l.website
+        ? '<div class="card-row"><svg><use href="#i-globe"/></svg>' + escapeHtml(l.website) + '</div>'
+        : '<div class="card-row no-site"><svg><use href="#i-globe"/></svg>Сайта нет</div>') +
+      (l.rating
+        ? '<div class="card-row"><svg><use href="#i-star"/></svg>' + escapeHtml(l.rating) +
+          (l.reviews ? ' · ' + escapeHtml(l.reviews) + ' отзывов' : '') + '</div>'
+        : '') +
+      '<div class="card-footer">' +
+        '<span class="status-pill ' + l.status + '"><span class="status-dot"></span>' +
+          (statusLabels[l.status] || l.status) + '</span>' +
+        (noSite ? '<span class="rating-inline">Нет нормального сайта</span>' : '') +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  grid.querySelectorAll('.lead-card').forEach(card => {
+    card.addEventListener('click', () => openLead(card.dataset.id));
+  });
+}
+
+/* ---------- Модалка ---------- */
+function openLead(id) {
+  const lead = state.leads.find(l => l.id === id);
+  if (!lead) return;
+  state.editingId = id;
+
+  document.getElementById('modal-title').textContent = lead.name || 'Лид';
+  document.getElementById('m-name').value = lead.name || '';
+  document.getElementById('m-category').value = lead.category || '';
+  document.getElementById('m-city').value = lead.city || '';
+  document.getElementById('m-phone').value = lead.phone || '';
+  document.getElementById('m-website').value = lead.website || '';
+  document.getElementById('m-rating').value = lead.rating || '';
+  document.getElementById('m-reviews').value = lead.reviews || '';
+  document.getElementById('m-address').value = lead.address || '';
+  document.getElementById('m-notes').value = lead.notes || '';
+  document.getElementById('m-status').value = lead.status || 'hot';
+
+  const site = normalizeSite(lead.website);
+  const templateSelect = document.getElementById('m-template');
+  if (isLegacySite(site)) templateSelect.value = 'yclients';
+  else if (!site) templateSelect.value = 'short';
+  else templateSelect.value = 'audit';
+
+  document.getElementById('m-message').value = generateMessage(lead, templateSelect.value);
+  document.getElementById('modal-backdrop').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-backdrop').classList.remove('open');
+  state.editingId = null;
+}
+
+function saveLead() {
+  const lead = state.leads.find(l => l.id === state.editingId);
+  if (!lead) return;
+
+  lead.name = document.getElementById('m-name').value.trim();
+  lead.category = document.getElementById('m-category').value.trim();
+  lead.city = document.getElementById('m-city').value.trim();
+  lead.phone = document.getElementById('m-phone').value.trim();
+  lead.website = document.getElementById('m-website').value.trim();
+  lead.rating = document.getElementById('m-rating').value;
+  lead.reviews = document.getElementById('m-reviews').value;
+  lead.address = document.getElementById('m-address').value.trim();
+  lead.notes = document.getElementById('m-notes').value.trim();
+  lead.status = document.getElementById('m-status').value;
+  lead.message = document.getElementById('m-message').value;
+  lead.score = computeScore(lead);
+
+  saveState();
+  closeModal();
+  render();
+}
+
+/* ---------- Ручное добавление ---------- */
+function addManualLead() {
+  const name = prompt('Название компании:');
+  if (!name) return;
+  const city = prompt('Город:') || '';
+  const phone = prompt('Телефон:') || '';
+  const website = prompt('Сайт (оставьте пустым, если нет):') || '';
+  const rating = prompt('Рейтинг (например 4.7):') || '';
+
+  const lead = {
+    id: uid(),
+    name: name.trim(),
+    category: '', city: city.trim(), address: '',
+    phone: phone.trim(), website: website.trim(),
+    rating: rating.trim(), reviews: '',
+    notes: '', status: '', message: ''
+  };
+  lead.status = classify(lead);
+  lead.score = computeScore(lead);
+  state.leads.push(lead);
+  saveState();
+  render();
+}
+
+/* ---------- Экспорт ---------- */
+function exportCSV() {
+  if (!state.leads.length) { alert('Нет данных для экспорта'); return; }
+  const headers = ['Название','Категория','Город','Адрес','Телефон','Сайт','Рейтинг','Отзывы','Скоринг','Статус','Заметки'];
+  const escape = (v) => {
+    const s = String(v ?? '');
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const rows = [headers.map(escape).join(',')];
+  state.leads.forEach(l => {
+    rows.push([
+      l.name, l.category, l.city, l.address, l.phone, l.website,
+      l.rating, l.reviews, l.score, l.status, l.notes
+    ].map(escape).join(','));
+  });
+  const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'leads-' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ---------- События ---------- */
+function pickFile() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.csv,text/csv';
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => importCSV(reader.result);
+    reader.readAsText(file, 'utf-8');
+  };
+  input.click();
+}
+
+function clearAll() {
+  if (!confirm('Удалить все лиды без возможности восстановления?')) return;
+  state.leads = [];
+  saveState();
+  render();
+}
+
+function bind() {
+  document.getElementById('btn-top-import').addEventListener('click', pickFile);
+  document.getElementById('btn-top-add').addEventListener('click', addManualLead);
+  document.getElementById('btn-drop-import').addEventListener('click', pickFile);
+  document.getElementById('btn-dock-import').addEventListener('click', pickFile);
+  document.getElementById('btn-dock-add').addEventListener('click', addManualLead);
+  document.getElementById('btn-dock-export').addEventListener('click', exportCSV);
+  document.getElementById('btn-dock-clear').addEventListener('click', clearAll);
+
+  const dz = document.getElementById('drop-zone');
+  ['dragenter','dragover'].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault(); dz.classList.add('drag');
+  }));
+  ['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault(); dz.classList.remove('drag');
+  }));
+  dz.addEventListener('drop', e => {
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => importCSV(reader.result);
+    reader.readAsText(file, 'utf-8');
+  });
+
+  // Запрет открытия файла браузером при промахе мимо зоны
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => e.preventDefault());
+
+  document.getElementById('filter-search').addEventListener('input', e => {
+    state.filters.search = e.target.value; render();
+  });
+  document.getElementById('filter-status').addEventListener('change', e => {
+    state.filters.status = e.target.value; render();
+  });
+  document.getElementById('filter-city').addEventListener('change', e => {
+    state.filters.city = e.target.value; render();
+  });
+  document.getElementById('filter-sort').addEventListener('change', e => {
+    state.filters.sort = e.target.value; render();
+  });
+
+  document.getElementById('m-close').addEventListener('click', closeModal);
+  document.getElementById('m-save').addEventListener('click', saveLead);
+  document.getElementById('modal-backdrop').addEventListener('click', e => {
+    if (e.target.id === 'modal-backdrop') closeModal();
+  });
+  document.getElementById('m-template').addEventListener('change', e => {
+    const lead = state.leads.find(l => l.id === state.editingId);
+    if (lead) document.getElementById('m-message').value = generateMessage(lead, e.target.value);
+  });
+  document.getElementById('m-copy').addEventListener('click', async () => {
+    const text = document.getElementById('m-message').value;
+    try {
+      await navigator.clipboard.writeText(text);
+      const btn = document.getElementById('m-copy');
+      const orig = btn.innerHTML;
+      btn.textContent = 'Скопировано';
+      setTimeout(() => btn.innerHTML = orig, 1500);
+    } catch (e) {
+      alert('Не удалось скопировать. Выделите текст вручную.');
+    }
+  });
+}
+
+loadState();
+bind();
+render();
+</script>
+</body>
+</html>
